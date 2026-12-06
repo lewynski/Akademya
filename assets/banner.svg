@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <!-- Background -->
+  <rect width="1200" height="320" fill="#1f1913"/>
+  <!-- Subtle pixel dot grid -->
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="2" height="2" fill="#2d241b"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="308" fill="url(#dots)"/>
+  <!-- Terracotta bottom accent bar (matching reference layout) -->
+  <rect y="308" width="1200" height="12" fill="#c44b28"/>
+
+  <!-- Left pixel emblem badge -->
+  <g transform="translate(88, 72)">
+    <rect x="6" y="6" width="156" height="156" fill="#0f0c09"/>
+    <rect width="156" height="156" fill="#ebe2ce" stroke="#c44b28" stroke-width="4"/>
+    <!-- Pixel 'A' icon -->
+    <g transform="translate(26, 26) scale(6.5)" shape-rendering="crispEdges">
+      <rect x="5" y="2" width="6" height="2" fill="#2b2118"/>
+      <rect x="3" y="4" width="2" height="10" fill="#2b2118"/>
+      <rect x="11" y="4" width="2" height="10" fill="#2b2118"/>
+      <rect x="5" y="8" width="6" height="2" fill="#c44b28"/>
+      <rect x="5" y="4" width="6" height="2" fill="#c44b28"/>
+    </g>
+  </g>
+
+  <!-- Right title & tagline -->
+  <text x="292" y="114" fill="#ab9c84" font-family="'Courier New', Consolas, monospace" font-size="24" font-weight="700" letter-spacing="2">STUDY &amp; PRODUCTIVITY SUITE</text>
+  <text x="290" y="182" fill="#c44b28" font-family="'Courier New', Consolas, monospace" font-size="72" font-weight="900" letter-spacing="4">AKADEMYA</text>
+  <text x="292" y="228" fill="#dfd3b8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="23">Ten free browser-based tools. Zero sign-ups, zero uploads — everything runs on your device.</text>
+</svg>
