@@ -47,7 +47,7 @@
     <section class="hero">
       <div class="hero-text">
         <p class="kicker">[ FREE · PRIVATE · RUNS IN YOUR BROWSER ]</p>
-        <h1>GEEK<span>_</span></h1>
+        <h1>AKADEMYA<span>_</span></h1>
         <p class="lead">Ten handy retro-styled tools in one place. Pick a cartridge off the shelf and get things done.</p>
         <a class="btn primary" href="#tools" id="goTools">BROWSE ALL TOOLS ↓</a>
       </div>
@@ -94,7 +94,7 @@
         }).join('')}
       </div>
       <div class="dock" role="toolbar" aria-label="Filter tools">
-        <span class="dock-logo">G.</span>
+        <span class="dock-logo">A.</span>
         ${CATS.map((c, i) => `<button type="button" class="${i ? '' : 'on'}" data-c="${c}">${c}</button>`).join('')}
         <a class="dock-cta" href="#/tool/${tools[0].id}">START →</a>
       </div>
@@ -112,11 +112,11 @@
   function about() {
     app.innerHTML = `
     <section class="page narrow">
-      <h1 class="ptitle">About GEEK</h1>
+      <h1 class="ptitle">About AKADEMYA</h1>
       <div class="panel prose">
-        <p>GEEK is a toolbox for students, writers and curious people. Every tool works directly in your browser — documents are processed on your own device, so there are no accounts, no uploads and no limits.</p>
+        <p>AKADEMYA is a toolbox for students, writers and curious people. Every tool works directly in your browser — documents are processed on your own device, so there are no accounts, no uploads and no limits.</p>
         <h3>Developer</h3>
-        <p>GEEK is developed by <b>Jon Lewyn Tanggaro</b>.</p>
+        <p>AKADEMYA is developed by <b>Jon Lewyn Tanggaro</b>.</p>
         <p class="out" style="white-space:normal">“This website is original work and is free of plagiarism, and it is free for anyone to use.”</p>
         <h3>Good to know</h3>
         <ul>
@@ -145,14 +145,14 @@
       <div id="toolRoot"></div>
     </section>`;
     window.scrollTo(0, 0);
-    document.title = t.title + ' — GEEK';
+    document.title = t.title + ' — AKADEMYA';
     try { await t.render($('#toolRoot')); }
     catch (e) { $('#toolRoot').innerHTML = `<div class="panel err">Something went wrong: ${esc(e.message)}</div>`; }
   }
 
   function route() {
     const h = location.hash || '#/';
-    document.title = 'GEEK — Free study & productivity tools';
+    document.title = 'AKADEMYA — Free study & productivity tools';
     $$('.pill [data-nav]').forEach((a) => a.classList.remove('on'));
     const mark = (n) => { const a = $(`.pill [data-nav="${n}"]`); if (a) a.classList.add('on'); };
     if (h.startsWith('#/tool/')) { mark('tools'); toolPage(h.slice(7)); }
