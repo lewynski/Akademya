@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEEK — Free study & productivity tools</title>
+<meta name="description" content="GEEK: ten free browser tools — Presentation to PDF, OCR, PDF merger & splitter, summarizer, quiz maker, citations, grammar checker, converters, GPA calculator and equation solver.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Arial' font-weight='900' fill='%23ff5a3c' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="logo" href="#/" aria-label="GEEK home"><span>G</span></a>
+<nav class="pill" aria-label="Main">
+  <a href="#/" data-nav="home">Home</a>
+  <div class="dd">
+    <a href="#/tools" data-nav="tools">Tools</a>
+    <div class="dd-menu" id="ddMenu"></div>
+  </div>
+  <a href="#/about" data-nav="about">About</a>
+  <button id="themeBtn" type="button">◐ Theme</button>
+</nav>
+<main id="app"></main>
+<footer class="foot">
+  <b>GEEK</b> — free for anyone to use. Developed by Jon Lewyn Tanggaro.<br>All tools run in your browser. Your files are never uploaded to our servers.
+</footer>
+<div id="toast" role="status"></div>
+<script src="js/core.js"></script>
+<script src="js/tools/pptx.js"></script>
+<script src="js/tools/ocr.js"></script>
+<script src="js/tools/pdf.js"></script>
+<script src="js/tools/summarizer.js"></script>
+<script src="js/tools/quiz.js"></script>
+<script src="js/tools/citation.js"></script>
+<script src="js/tools/grammar.js"></script>
+<script src="js/tools/units.js"></script>
+<script src="js/tools/gpa.js"></script>
+<script src="js/tools/solver.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
