@@ -1,4 +1,4 @@
-/* GEEK app shell: routing, home page (poster wall + gallery), about, tool pages */
+/* GEEK app shell: routing, home page (pixel poster wall + beige pixel gallery), about, tool pages */
 (function () {
   const G = window.GEEK;
   const { $, $$, esc } = G;
@@ -8,52 +8,95 @@
   const order = ['ppt-to-pdf', 'ocr', 'pdf-tools', 'summarizer', 'quiz', 'citation', 'grammar', 'units', 'gpa', 'solver'];
   const sorted = () => order.map((id) => G.tools.find((t) => t.id === id)).filter(Boolean);
 
+  /* Crisp 16x16 pixel-art SVG icons (warm retro beige/earth tones) */
+  const PX = {
+    'ppt-to-pdf': '<rect x="1" y="2" width="14" height="10" fill="#2b2118"/><rect x="2" y="3" width="12" height="8" fill="#f6efe0"/><rect x="3" y="7" width="2" height="3" fill="#c44b28"/><rect x="6" y="5" width="2" height="5" fill="#d1912a"/><rect x="9" y="4" width="2" height="6" fill="#4f7a58"/><rect x="7" y="12" width="2" height="2" fill="#2b2118"/><rect x="4" y="14" width="8" height="1" fill="#2b2118"/>',
+    'ocr': '<rect x="2" y="2" width="8" height="8" fill="#2b2118"/><rect x="3" y="3" width="6" height="6" fill="#d6e2d9"/><rect x="4" y="4" width="2" height="2" fill="#f6efe0"/><rect x="9" y="9" width="2" height="2" fill="#2b2118"/><rect x="10" y="10" width="2" height="2" fill="#c44b28"/><rect x="11" y="11" width="2" height="2" fill="#c44b28"/><rect x="12" y="12" width="2" height="2" fill="#2b2118"/>',
+    'pdf-tools': '<rect x="2" y="1" width="9" height="11" fill="#2b2118"/><rect x="3" y="2" width="7" height="9" fill="#f6efe0"/><rect x="5" y="4" width="9" height="11" fill="#2b2118"/><rect x="6" y="5" width="7" height="9" fill="#efe4cd"/><rect x="7" y="7" width="5" height="1" fill="#c44b28"/><rect x="7" y="9" width="5" height="1" fill="#2b2118"/><rect x="7" y="11" width="3" height="1" fill="#2b2118"/>',
+    'summarizer': '<rect x="2" y="1" width="12" height="14" fill="#2b2118"/><rect x="3" y="2" width="10" height="12" fill="#f6efe0"/><rect x="4" y="4" width="8" height="1" fill="#2b2118"/><rect x="4" y="6" width="8" height="1" fill="#bfb094"/><rect x="4" y="8" width="6" height="1" fill="#bfb094"/><rect x="4" y="10" width="7" height="2" fill="#d1912a"/>',
+    'quiz': '<rect x="2" y="1" width="12" height="14" fill="#2b2118"/><rect x="3" y="2" width="10" height="12" fill="#f6efe0"/><rect x="5" y="4" width="6" height="2" fill="#c44b28"/><rect x="9" y="6" width="2" height="2" fill="#c44b28"/><rect x="7" y="8" width="2" height="2" fill="#c44b28"/><rect x="7" y="11" width="2" height="2" fill="#2b2118"/>',
+    'citation': '<rect x="2" y="2" width="4" height="12" fill="#2b2118"/><rect x="3" y="3" width="2" height="10" fill="#c44b28"/><rect x="6" y="3" width="4" height="11" fill="#2b2118"/><rect x="7" y="4" width="2" height="9" fill="#4f7a58"/><rect x="10" y="1" width="4" height="13" fill="#2b2118"/><rect x="11" y="2" width="2" height="11" fill="#436480"/>',
+    'grammar': '<rect x="11" y="2" width="3" height="3" fill="#c44b28"/><rect x="9" y="4" width="3" height="3" fill="#d1912a"/><rect x="7" y="6" width="3" height="3" fill="#d1912a"/><rect x="5" y="8" width="3" height="3" fill="#d1912a"/><rect x="3" y="10" width="3" height="3" fill="#2b2118"/><rect x="2" y="13" width="2" height="1" fill="#2b2118"/><rect x="6" y="13" width="8" height="1" fill="#4f7a58"/>',
+    'units': '<rect x="1" y="5" width="14" height="6" fill="#2b2118"/><rect x="2" y="6" width="12" height="4" fill="#e5be67"/><rect x="4" y="6" width="1" height="2" fill="#2b2118"/><rect x="6" y="6" width="1" height="3" fill="#2b2118"/><rect x="8" y="6" width="1" height="2" fill="#2b2118"/><rect x="10" y="6" width="1" height="3" fill="#2b2118"/><rect x="12" y="6" width="1" height="2" fill="#2b2118"/>',
+    'gpa': '<rect x="2" y="5" width="12" height="2" fill="#2b2118"/><rect x="4" y="3" width="8" height="2" fill="#2b2118"/><rect x="5" y="7" width="6" height="4" fill="#436480"/><rect x="4" y="11" width="8" height="1" fill="#2b2118"/><rect x="12" y="7" width="1" height="5" fill="#d1912a"/><rect x="11" y="12" width="3" height="2" fill="#c44b28"/>',
+    'solver': '<rect x="2" y="1" width="12" height="14" fill="#2b2118"/><rect x="3" y="2" width="10" height="12" fill="#dfd3b8"/><rect x="4" y="3" width="8" height="3" fill="#4f7a58"/><rect x="4" y="8" width="2" height="2" fill="#2b2118"/><rect x="7" y="8" width="2" height="2" fill="#2b2118"/><rect x="10" y="8" width="2" height="2" fill="#c44b28"/><rect x="4" y="11" width="2" height="2" fill="#2b2118"/><rect x="7" y="11" width="2" height="2" fill="#2b2118"/><rect x="10" y="11" width="2" height="2" fill="#d1912a"/>',
+  };
+  /* Retro earthy swatches per tool (replacing neon gradients) */
+  const SWATCH = {
+    'ppt-to-pdf': ['#c44b28', '#e5a44d', '#6e2d1a'],
+    'ocr': ['#436480', '#96b1c2', '#263847'],
+    'pdf-tools': ['#4f7a58', '#9db89a', '#2c4732'],
+    'summarizer': ['#7a5c85', '#c3aec9', '#44304b'],
+    'quiz': ['#c98827', '#e8c468', '#6b4712'],
+    'citation': ['#a84a5c', '#d998a3', '#5c2430'],
+    'grammar': ['#3f787d', '#8eb6b8', '#224447'],
+    'units': ['#6b7d3b', '#b5c284', '#3a451d'],
+    'gpa': ['#b34739', '#dfa093', '#5e231c'],
+    'solver': ['#565d8a', '#9ea5cc', '#2e324d'],
+  };
+  const pxIcon = (id, size = 32) => `<svg class="pxi" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${PX[id] || ''}</svg>`;
+
   function buildMenu() {
-    $('#ddMenu').innerHTML = sorted().map((t) => `<a href="#/tool/${t.id}">${t.icon} ${esc(t.title)}</a>`).join('');
+    $('#ddMenu').innerHTML = sorted().map((t) => `<a href="#/tool/${t.id}">${pxIcon(t.id, 18)}<span>${esc(t.title)}</span></a>`).join('');
   }
 
   function home(scrollToTools) {
     const tools = sorted();
-    const patterns = ['sun', 'stripes', 'star', 'dots', 'rings'];
+    const patterns = ['sun', 'stripes', 'check', 'dots', 'rings'];
     app.innerHTML = `
     <section class="hero">
       <div class="hero-text">
-        <p class="kicker">free • private • runs in your browser</p>
-        <h1>GEEK<span>.</span></h1>
-        <p class="lead">A little record shop of ten handy tools. Pick a poster off the wall and get things done.</p>
-        <a class="btn primary" href="#tools" id="goTools">Browse all tools ↓</a>
+        <p class="kicker">[ FREE · PRIVATE · RUNS IN YOUR BROWSER ]</p>
+        <h1>GEEK<span>_</span></h1>
+        <p class="lead">Ten handy retro-styled tools in one place. Pick a cartridge off the shelf and get things done.</p>
+        <a class="btn primary" href="#tools" id="goTools">BROWSE ALL TOOLS ↓</a>
       </div>
       <div class="wall">
-        ${tools.map((t, i) => `
-          <a class="poster ${patterns[i % 5]}" href="#/tool/${t.id}" style="--bg:${t.c[0]};--a:${t.c[1]};--b:${t.c[2]}" title="${esc(t.title)}">
+        ${tools.map((t, i) => {
+          const sw = SWATCH[t.id] || t.c;
+          return `
+          <a class="poster ${patterns[i % 5]}" href="#/tool/${t.id}" style="--bg:${sw[0]};--a:${sw[1]};--b:${sw[2]}" title="${esc(t.title)}">
             <span class="pnum">${String(i + 1).padStart(2, '0')}</span>
-            <span class="plabel">${esc(t.title)}</span>
-          </a>`).join('')}
+            <span class="plabel">${esc(t.short || t.title)}</span>
+          </a>`;
+        }).join('')}
       </div>
       <div class="shelf">
-        ${tools.map((t) => `<a href="#/tool/${t.id}" style="--bg:${t.c[1]}"><i>${t.icon}</i>${esc(t.short || t.title)}</a>`).join('')}
+        ${tools.map((t) => {
+          const sw = SWATCH[t.id] || t.c;
+          return `<a href="#/tool/${t.id}" style="--bg:${sw[0]}"><i>${pxIcon(t.id, 28)}</i><span>${esc(t.short || t.title)}</span></a>`;
+        }).join('')}
       </div>
     </section>
 
     <section class="gallery" id="tools">
       <div class="gal-head">
-        <h2>All tools</h2>
-        <p>Ten tools, zero sign-ups. Everything is processed on your device.</p>
+        <h2>ALL TOOLS</h2>
+        <p>Ten tools, zero sign-ups. Everything runs locally on your device.</p>
       </div>
       <div class="cards" id="cards">
-        ${tools.map((t, i) => `
-        <a class="tcard" data-cat="${t.cat}" href="#/tool/${t.id}" style="--g1:${t.c[1]};--g2:${t.c[2]}">
-          <div class="tc-top"><span class="tc-n">${String(i + 1).padStart(2, '0')}</span><span class="tc-cat">${t.cat}</span></div>
-          <div class="tc-ico">${t.icon}</div>
-          <h3>${esc(t.title)}</h3>
-          <p>${esc(t.desc)}</p>
-          <span class="tc-go">Open tool →</span>
-        </a>`).join('')}
+        ${tools.map((t, i) => {
+          const sw = SWATCH[t.id] || t.c;
+          return `
+        <a class="tcard" data-cat="${t.cat}" href="#/tool/${t.id}" style="--g1:${sw[0]};--g2:${sw[1]}">
+          <div class="tc-bar">
+            <span class="tc-n">${String(i + 1).padStart(2, '0')}</span>
+            <span class="tc-dots">▪ ▪</span>
+            <span class="tc-cat">${t.cat}</span>
+          </div>
+          <div class="tc-body">
+            <div class="tc-ico">${pxIcon(t.id, 48)}</div>
+            <h3>${esc(t.title)}</h3>
+            <p>${esc(t.desc)}</p>
+          </div>
+          <div class="tc-foot"><span>OPEN TOOL</span><span>→</span></div>
+        </a>`;
+        }).join('')}
       </div>
       <div class="dock" role="toolbar" aria-label="Filter tools">
-        <span class="dock-logo">g.</span>
+        <span class="dock-logo">G.</span>
         ${CATS.map((c, i) => `<button type="button" class="${i ? '' : 'on'}" data-c="${c}">${c}</button>`).join('')}
-        <a class="dock-cta" href="#/tool/${tools[0].id}">Start →</a>
+        <a class="dock-cta" href="#/tool/${tools[0].id}">START →</a>
       </div>
     </section>`;
 
@@ -91,11 +134,12 @@
   async function toolPage(id) {
     const t = G.tools.find((x) => x.id === id);
     if (!t) return home();
+    const sw = SWATCH[t.id] || t.c;
     app.innerHTML = `
-    <section class="page" style="--g1:${t.c[1]};--g2:${t.c[2]}">
-      <a class="back" href="#/">← All tools</a>
+    <section class="page" style="--g1:${sw[0]};--g2:${sw[1]}">
+      <a class="back" href="#/">← ALL TOOLS</a>
       <header class="thead">
-        <div class="tico">${t.icon}</div>
+        <div class="tico">${pxIcon(t.id, 48)}</div>
         <div><h1 class="ptitle">${esc(t.title)}</h1><p class="muted">${esc(t.desc)}</p></div>
       </header>
       <div id="toolRoot"></div>
