@@ -83,6 +83,7 @@
               <label class="chk"><input type="checkbox" class="ty" value="tf" checked> True / False</label>
               <label class="chk"><input type="checkbox" class="ty" value="fill" checked> Fill in the blank</label></div>
           </div>
+          <label class="chk" style="margin-top:10px"><input type="checkbox" id="instant"> Show answer instantly after choosing</label>
           <p id="msg" class="muted"></p>
           <button class="btn primary" id="go">Generate quiz</button>
         </div>
@@ -92,31 +93,80 @@
       $('#up', root).onchange = async (e) => { const f = e.target.files[0]; if (f) { try { inp.value = (await G.readText(f)).trim(); G.toast('File loaded'); } catch (er) { G.toast(er.message); } } };
       $('#sample', root).onclick = () => { inp.value = `The mitochondria is the organelle that produces most of the ATP used by a cell. Mitochondria have their own DNA, which is inherited only from the mother. The nucleus of a cell contains the genetic material and controls cell activities. Ribosomes are small structures that build proteins by reading messenger RNA. The Golgi apparatus modifies, sorts and packages proteins for delivery to other parts of the cell. Plant cells have a rigid cell wall made of cellulose that gives them structural support. Chloroplasts capture sunlight and carry out photosynthesis in plant cells. The cell membrane is a thin barrier that controls which substances enter and leave the cell. Lysosomes contain digestive enzymes that break down waste materials and worn-out organelles. Robert Hooke first observed cells in 1665 while examining a thin slice of cork under a microscope. The endoplasmic reticulum transports materials through the cell and exists in rough and smooth forms. Most human cells are between 10 and 100 micrometers in diameter.`; };
       let quiz = [], graded = false;
+      const isInstant = () => $('#instant', root).checked;
+      const updateScore = () => {
+        const box = $('#quiz', root);
+        const done = quiz.filter((q) => q._done).length;
+        const right = quiz.filter((q) => q._ok).length;
+        const sc = $('#score', box);
+        if (!sc) return;
+        if (graded || (quiz.length && done === quiz.length)) {
+          graded = true;
+          sc.textContent = `${right}/${quiz.length} (${Math.round((right / quiz.length) * 100)}%)`;
+          $('#sub', box).disabled = true;
+        } else if (done > 0) {
+          sc.textContent = `${right}/${done}`;
+        } else {
+          sc.textContent = '';
+        }
+      };
+      const gradeOne = (i) => {
+        const q = quiz[i];
+        if (q._done) return q._ok;
+        const box = $('#quiz', root);
+        const el = $('#q' + i, box);
+        let ok = false;
+        if (q.type === 'fill') {
+          const inpt = $(`[data-f="${i}"]`, el);
+          ok = norm(inpt.value) === norm(q.answer) || (norm(inpt.value).length > 3 && norm(q.answer).includes(norm(inpt.value)) && norm(inpt.value).split(' ').length === norm(q.answer).split(' ').length);
+          inpt.style.borderColor = ok ? '#1a9c4a' : '#c0392b';
+          inpt.disabled = true;
+          const btn = $(`[data-cf="${i}"]`, el);
+          if (btn) btn.classList.add('hidden');
+        } else {
+          const sel = $('.opt.sel', el);
+          const val = sel && sel.dataset.v;
+          const correct = q.type === 'tf' ? (q.answer ? 'True' : 'False') : q.answer;
+          ok = val === correct;
+          G.$$('.opt', el).forEach((o) => { if (o.dataset.v === correct) o.classList.add('ok'); else if (o === sel) o.classList.add('no'); });
+        }
+        q._done = true;
+        q._ok = ok;
+        const why = $('.why', el); why.classList.remove('hidden');
+        why.innerHTML = (ok ? '✅ Correct. ' : `❌ Answer: <b>${esc(q.type === 'tf' ? (q.answer ? 'True' : 'False') : q.answer)}</b>. `) + esc(q.why);
+        updateScore();
+        return ok;
+      };
       const draw = () => {
         const box = $('#quiz', root);
+        const inst = isInstant();
         box.innerHTML = quiz.map((q, i) => {
           let body = '';
           if (q.type === 'mcq') body = q.options.map((o, k) => `<div class="opt" data-q="${i}" data-v="${esc(o)}"><b>${'ABCD'[k]}.</b> ${esc(o)}</div>`).join('');
           else if (q.type === 'tf') body = ['True', 'False'].map((o) => `<div class="opt" data-q="${i}" data-v="${o}">${o}</div>`).join('');
-          else body = `<input data-f="${i}" placeholder="Your answer…">`;
+          else body = `<div class="row"><input data-f="${i}" placeholder="Your answer…" style="flex:1"><button type="button" class="btn sm chk-f${inst ? '' : ' hidden'}" data-cf="${i}">Check</button></div>`;
           return `<div class="q" id="q${i}"><div class="muted" style="font-size:12px">Q${i + 1} · ${q.type === 'mcq' ? 'Multiple choice' : q.type === 'tf' ? 'True or false' : 'Fill in the blank'}</div><p style="margin:6px 0"><b>${q.type === 'tf' ? 'True or false: ' : ''}</b>${esc(q.q)}</p>${body}<div class="why hidden"></div></div>`;
         }).join('') + `<div class="row"><button class="btn primary" id="sub">Submit answers</button><button class="btn" id="redo">New questions</button><span id="score" class="big" style="margin-left:auto"></span></div>`;
-        G.$$('.opt', box).forEach((o) => (o.onclick = () => { if (graded) return; G.$$(`.opt[data-q="${o.dataset.q}"]`, box).forEach((x) => x.classList.remove('sel')); o.classList.add('sel'); }));
+        G.$$('.opt', box).forEach((o) => (o.onclick = () => {
+          const qi = +o.dataset.q;
+          if (graded || quiz[qi]._done) return;
+          G.$$(`.opt[data-q="${qi}"]`, box).forEach((x) => x.classList.remove('sel'));
+          o.classList.add('sel');
+          if (isInstant()) gradeOne(qi);
+        }));
+        G.$$('[data-cf]', box).forEach((b) => (b.onclick = () => gradeOne(+b.dataset.cf)));
+        G.$$('[data-f]', box).forEach((inp2) => (inp2.onkeydown = (e) => { if (e.key === 'Enter' && isInstant()) { e.preventDefault(); gradeOne(+inp2.dataset.f); } }));
         $('#sub', box).onclick = grade; $('#redo', box).onclick = () => $('#go', root).click();
         $('#key', root).disabled = false;
       };
       const grade = () => {
-        graded = true; let right = 0; const box = $('#quiz', root);
-        quiz.forEach((q, i) => {
-          const el = $('#q' + i, box); let ok = false;
-          if (q.type === 'fill') { const inpt = $(`[data-f="${i}"]`, el); ok = norm(inpt.value) === norm(q.answer) || (norm(inpt.value).length > 3 && norm(q.answer).includes(norm(inpt.value)) && norm(inpt.value).split(' ').length === norm(q.answer).split(' ').length); inpt.style.borderColor = ok ? '#1a9c4a' : '#c0392b'; }
-          else { const sel = $('.opt.sel', el); const val = sel && sel.dataset.v; const correct = q.type === 'tf' ? (q.answer ? 'True' : 'False') : q.answer; ok = val === correct; G.$$('.opt', el).forEach((o) => { if (o.dataset.v === correct) o.classList.add('ok'); else if (o === sel) o.classList.add('no'); }); }
-          if (ok) right++;
-          const why = $('.why', el); why.classList.remove('hidden');
-          why.innerHTML = (ok ? '✅ Correct. ' : `❌ Answer: <b>${esc(q.type === 'tf' ? (q.answer ? 'True' : 'False') : q.answer)}</b>. `) + esc(q.why);
-        });
-        $('#score', box).textContent = `${right}/${quiz.length} (${Math.round((right / quiz.length) * 100)}%)`;
-        $('#sub', box).disabled = true;
+        graded = true;
+        quiz.forEach((_, i) => gradeOne(i));
+        updateScore();
+      };
+      $('#instant', root).onchange = () => {
+        const inst = isInstant();
+        G.$$('.chk-f', root).forEach((b) => { if (!quiz[+b.dataset.cf]?._done) b.classList.toggle('hidden', !inst); });
       };
       $('#go', root).onclick = () => {
         const types = G.$$('.ty', root).filter((c) => c.checked).map((c) => c.value);
