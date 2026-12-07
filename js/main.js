@@ -5,13 +5,14 @@
   const app = $('#app');
 
   const CATS = ['All', 'Documents', 'Writing', 'Study', 'Math', 'Media'];
-  const order = ['ppt-to-pdf', 'ocr', 'pdf-tools', 'summarizer', 'quiz', 'citation', 'grammar', 'units', 'gpa', 'solver', 'tiktok'];
+  const order = ['ppt-to-pdf', 'docx-to-pdf', 'ocr', 'pdf-tools', 'summarizer', 'quiz', 'citation', 'grammar', 'units', 'gpa', 'solver', 'tiktok'];
   const sorted = () => order.map((id) => G.tools.find((t) => t.id === id)).filter(Boolean);
 
   /* Crisp 16x16 pixel-art SVG icons (warm retro beige/earth tones) */
   const PX = {
     'ppt-to-pdf': '<rect x="1" y="2" width="14" height="10" fill="#2b2118"/><rect x="2" y="3" width="12" height="8" fill="#f6efe0"/><rect x="3" y="7" width="2" height="3" fill="#c44b28"/><rect x="6" y="5" width="2" height="5" fill="#d1912a"/><rect x="9" y="4" width="2" height="6" fill="#4f7a58"/><rect x="7" y="12" width="2" height="2" fill="#2b2118"/><rect x="4" y="14" width="8" height="1" fill="#2b2118"/>',
     'ocr': '<rect x="2" y="2" width="8" height="8" fill="#2b2118"/><rect x="3" y="3" width="6" height="6" fill="#d6e2d9"/><rect x="4" y="4" width="2" height="2" fill="#f6efe0"/><rect x="9" y="9" width="2" height="2" fill="#2b2118"/><rect x="10" y="10" width="2" height="2" fill="#c44b28"/><rect x="11" y="11" width="2" height="2" fill="#c44b28"/><rect x="12" y="12" width="2" height="2" fill="#2b2118"/>',
+    'docx-to-pdf': '<rect x="3" y="1" width="10" height="14" fill="#2b2118"/><rect x="4" y="2" width="8" height="12" fill="#f6efe0"/><rect x="5" y="4" width="6" height="1" fill="#436480"/><rect x="5" y="6" width="6" height="1" fill="#2b2118"/><rect x="5" y="8" width="6" height="1" fill="#2b2118"/><rect x="5" y="10" width="3" height="1" fill="#2b2118"/><rect x="9" y="11" width="4" height="3" fill="#c44b28"/>',
     'pdf-tools': '<rect x="2" y="1" width="9" height="11" fill="#2b2118"/><rect x="3" y="2" width="7" height="9" fill="#f6efe0"/><rect x="5" y="4" width="9" height="11" fill="#2b2118"/><rect x="6" y="5" width="7" height="9" fill="#efe4cd"/><rect x="7" y="7" width="5" height="1" fill="#c44b28"/><rect x="7" y="9" width="5" height="1" fill="#2b2118"/><rect x="7" y="11" width="3" height="1" fill="#2b2118"/>',
     'summarizer': '<rect x="2" y="1" width="12" height="14" fill="#2b2118"/><rect x="3" y="2" width="10" height="12" fill="#f6efe0"/><rect x="4" y="4" width="8" height="1" fill="#2b2118"/><rect x="4" y="6" width="8" height="1" fill="#bfb094"/><rect x="4" y="8" width="6" height="1" fill="#bfb094"/><rect x="4" y="10" width="7" height="2" fill="#d1912a"/>',
     'quiz': '<rect x="2" y="1" width="12" height="14" fill="#2b2118"/><rect x="3" y="2" width="10" height="12" fill="#f6efe0"/><rect x="5" y="4" width="6" height="2" fill="#c44b28"/><rect x="9" y="6" width="2" height="2" fill="#c44b28"/><rect x="7" y="8" width="2" height="2" fill="#c44b28"/><rect x="7" y="11" width="2" height="2" fill="#2b2118"/>',
@@ -26,6 +27,7 @@
   const SWATCH = {
     'ppt-to-pdf': ['#c44b28', '#e5a44d', '#6e2d1a'],
     'ocr': ['#436480', '#96b1c2', '#263847'],
+    'docx-to-pdf': ['#436480', '#96b1c2', '#263847'],
     'pdf-tools': ['#4f7a58', '#9db89a', '#2c4732'],
     'summarizer': ['#7a5c85', '#c3aec9', '#44304b'],
     'quiz': ['#c98827', '#e8c468', '#6b4712'],
@@ -50,7 +52,7 @@
       <div class="hero-text">
         <p class="kicker">[ FREE · PRIVATE · RUNS IN YOUR BROWSER ]</p>
         <h1>AKADEMYA<span>_</span></h1>
-        <p class="lead">Eleven handy retro-styled tools in one place. Pick a cartridge off the shelf and get things done.</p>
+        <p class="lead">Twelve handy retro-styled tools in one place. Pick a cartridge off the shelf and get things done.</p>
         <a class="btn primary" href="#tools" id="goTools">BROWSE ALL TOOLS ↓</a>
       </div>
       <div class="wall">
@@ -59,6 +61,7 @@
           return `
           <a class="poster ${patterns[i % 5]}" href="#/tool/${t.id}" style="--bg:${sw[0]};--a:${sw[1]};--b:${sw[2]}" title="${esc(t.title)}">
             <span class="pnum">${String(i + 1).padStart(2, '0')}</span>
+            <span class="pico">${pxIcon(t.id, 56)}</span>
             <span class="plabel">${esc(t.short || t.title)}</span>
           </a>`;
         }).join('')}
@@ -74,7 +77,7 @@
     <section class="gallery" id="tools">
       <div class="gal-head">
         <h2>ALL TOOLS</h2>
-        <p>Eleven tools, zero sign-ups. Everything runs cleanly with zero clutter.</p>
+        <p>Twelve tools, zero sign-ups. Everything runs cleanly with zero clutter.</p>
       </div>
       <div class="cards" id="cards">
         ${tools.map((t, i) => {

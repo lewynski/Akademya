@@ -111,23 +111,20 @@ main{min-height:80vh}
 }
 .poster:hover{transform:translate(-2px,-4px);box-shadow:6px 8px 0 var(--ink)}
 .poster::before{content:"";position:absolute;inset:0}
-.poster.sun::before{
+.poster::before{
   background:
-    linear-gradient(to top,var(--b) 0 32%,transparent 32%),
-    linear-gradient(90deg,transparent 28%,var(--a) 28% 72%,transparent 72%) 0 22%/100% 38% no-repeat;
+    radial-gradient(circle at 50% 42%,var(--a) 0 38%,transparent 38.5%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 6px,transparent 6px 12px),
+    linear-gradient(to bottom,var(--bg) 0 60%,var(--b) 100%);
 }
-.poster.stripes::before{background:repeating-linear-gradient(90deg,var(--a) 0 20%,var(--b) 20% 40%,var(--bg) 40% 60%)}
-.poster.check::before{
-  background:
-    linear-gradient(45deg,var(--a) 25%,transparent 25%,transparent 75%,var(--a) 75%) 0 0/24px 24px,
-    linear-gradient(45deg,var(--a) 25%,transparent 25%,transparent 75%,var(--a) 75%) 12px 12px/24px 24px;
+.pico{
+  position:absolute; left:50%; top:42%; transform:translate(-50%,-50%);
+  width:46%; aspect-ratio:1; display:grid; place-items:center;
+  background:var(--card); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+  transition:transform .12s;
 }
-.poster.dots::before{background:repeating-conic-gradient(var(--a) 0 25%,transparent 0 50%) 0 0/16px 16px}
-.poster.rings::before{
-  background:
-    linear-gradient(var(--a),var(--a)) center/64% 64% no-repeat,
-    linear-gradient(var(--b),var(--b)) center/36% 36% no-repeat;
-}
+.pico .pxi{width:70%;height:70%}
+.poster:hover .pico{transform:translate(-50%,-56%) scale(1.08)}
 .pnum{
   position:absolute; top:4px; left:4px; font-family:var(--px);
   font-size:clamp(8px,1vw,11px); background:var(--ink); color:var(--paper); padding:3px 5px;
@@ -135,8 +132,9 @@ main{min-height:80vh}
 .plabel{
   position:absolute; left:0; right:0; bottom:0;
   background:var(--ink); color:var(--paper);
-  padding:4px 4px; font-family:var(--ui);
-  font-size:clamp(8px,1vw,11px); text-align:center; line-height:1.2;
+  padding:7px 4px; font-family:var(--ui);
+  font-size:clamp(9px,1.1vw,12px); text-align:center; line-height:1.2;
+  border-top:3px solid var(--a);
 }
 .shelf{
   display:flex; gap:10px; overflow-x:auto; padding:14px 16px 18px;
