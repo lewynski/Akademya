@@ -29,7 +29,7 @@ AKADEMYA runs directly in your browser so your documents, notes, and files stay 
 | # | Tool | What it does | Powered by |
 |---|------|-------------|------------|
 | 01 | **Presentation to PDF** | Converts `.pptx` slides (text, shapes, tables, images, backgrounds) into a downloadable PDF. | JSZip + Canvas + jsPDF |
-| 02 | **Document to PDF** | Converts `.docx` Word files (headings, bold/italic, lists, tables, images) into a PDF with selectable text. | Mammoth + jsPDF |
+| 02 | **Document to PDF** | Converts `.docx` Word files into a PDF preserving the original layout, fonts, colors, margins, headers, footers, tables, and images. | docx-preview + html2canvas + jsPDF |
 | 03 | **Image to Text (OCR)** | Extracts editable text from photos & screenshots in 18 languages (supports clipboard paste). | Tesseract.js |
 | 04 | **PDF Merger & Splitter** | Merges PDFs with reordering, extracts page ranges, splits into ZIPs, or deletes pages. | pdf-lib + JSZip |
 | 05 | **Text Summarizer** | Extractive summarizer by percentage or sentence count, with paragraph/bullet output & key terms. | Built-in NLP |
