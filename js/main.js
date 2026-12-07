@@ -4,8 +4,8 @@
   const { $, $$, esc } = G;
   const app = $('#app');
 
-  const CATS = ['All', 'Documents', 'Writing', 'Study', 'Math'];
-  const order = ['ppt-to-pdf', 'ocr', 'pdf-tools', 'summarizer', 'quiz', 'citation', 'grammar', 'units', 'gpa', 'solver'];
+  const CATS = ['All', 'Documents', 'Writing', 'Study', 'Math', 'Media'];
+  const order = ['ppt-to-pdf', 'ocr', 'pdf-tools', 'summarizer', 'quiz', 'citation', 'grammar', 'units', 'gpa', 'solver', 'tiktok'];
   const sorted = () => order.map((id) => G.tools.find((t) => t.id === id)).filter(Boolean);
 
   /* Crisp 16x16 pixel-art SVG icons (warm retro beige/earth tones) */
@@ -20,6 +20,7 @@
     'units': '<rect x="1" y="5" width="14" height="6" fill="#2b2118"/><rect x="2" y="6" width="12" height="4" fill="#e5be67"/><rect x="4" y="6" width="1" height="2" fill="#2b2118"/><rect x="6" y="6" width="1" height="3" fill="#2b2118"/><rect x="8" y="6" width="1" height="2" fill="#2b2118"/><rect x="10" y="6" width="1" height="3" fill="#2b2118"/><rect x="12" y="6" width="1" height="2" fill="#2b2118"/>',
     'gpa': '<rect x="2" y="5" width="12" height="2" fill="#2b2118"/><rect x="4" y="3" width="8" height="2" fill="#2b2118"/><rect x="5" y="7" width="6" height="4" fill="#436480"/><rect x="4" y="11" width="8" height="1" fill="#2b2118"/><rect x="12" y="7" width="1" height="5" fill="#d1912a"/><rect x="11" y="12" width="3" height="2" fill="#c44b28"/>',
     'solver': '<rect x="2" y="1" width="12" height="14" fill="#2b2118"/><rect x="3" y="2" width="10" height="12" fill="#dfd3b8"/><rect x="4" y="3" width="8" height="3" fill="#4f7a58"/><rect x="4" y="8" width="2" height="2" fill="#2b2118"/><rect x="7" y="8" width="2" height="2" fill="#2b2118"/><rect x="10" y="8" width="2" height="2" fill="#c44b28"/><rect x="4" y="11" width="2" height="2" fill="#2b2118"/><rect x="7" y="11" width="2" height="2" fill="#2b2118"/><rect x="10" y="11" width="2" height="2" fill="#d1912a"/>',
+    'tiktok': '<rect x="1" y="2" width="14" height="12" fill="#2b2118"/><rect x="2" y="3" width="12" height="10" fill="#f6efe0"/><rect x="8" y="4" width="2" height="6" fill="#2b2118"/><rect x="10" y="4" width="2" height="2" fill="#c44b28"/><rect x="6" y="8" width="4" height="3" fill="#3f787d"/><rect x="5" y="9" width="2" height="2" fill="#2b2118"/>',
   };
   /* Retro earthy swatches per tool (replacing neon gradients) */
   const SWATCH = {
@@ -33,6 +34,7 @@
     'units': ['#6b7d3b', '#b5c284', '#3a451d'],
     'gpa': ['#b34739', '#dfa093', '#5e231c'],
     'solver': ['#565d8a', '#9ea5cc', '#2e324d'],
+    'tiktok': ['#2d6b6e', '#d9623f', '#1c3e40'],
   };
   const pxIcon = (id, size = 32) => `<svg class="pxi" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${PX[id] || ''}</svg>`;
 
@@ -48,7 +50,7 @@
       <div class="hero-text">
         <p class="kicker">[ FREE · PRIVATE · RUNS IN YOUR BROWSER ]</p>
         <h1>AKADEMYA<span>_</span></h1>
-        <p class="lead">Ten handy retro-styled tools in one place. Pick a cartridge off the shelf and get things done.</p>
+        <p class="lead">Eleven handy retro-styled tools in one place. Pick a cartridge off the shelf and get things done.</p>
         <a class="btn primary" href="#tools" id="goTools">BROWSE ALL TOOLS ↓</a>
       </div>
       <div class="wall">
@@ -72,7 +74,7 @@
     <section class="gallery" id="tools">
       <div class="gal-head">
         <h2>ALL TOOLS</h2>
-        <p>Ten tools, zero sign-ups. Everything runs locally on your device.</p>
+        <p>Eleven tools, zero sign-ups. Everything runs cleanly with zero clutter.</p>
       </div>
       <div class="cards" id="cards">
         ${tools.map((t, i) => {

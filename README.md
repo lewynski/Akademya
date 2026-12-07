@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f7a58?style=flat-square" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/tools-10-c44b28?style=flat-square" alt="10 Tools" />
+  <img src="https://img.shields.io/badge/tools-11-c44b28?style=flat-square" alt="11 Tools" />
   <img src="https://img.shields.io/badge/stack-HTML%20%2F%20CSS%20%2F%20JS-436480?style=flat-square" alt="HTML CSS JS" />
   <img src="https://img.shields.io/badge/privacy-100%25%20in--browser-d1912a?style=flat-square" alt="100% In-Browser" />
   <img src="https://img.shields.io/badge/deploy-Vercel-2b2118?style=flat-square&logo=vercel&logoColor=ebe2ce" alt="Deploy on Vercel" />
@@ -16,7 +16,7 @@
 
 # AKADEMYA
 
-A lightweight, retro beige pixel-art web suite of **10 free study & productivity tools** built with pure HTML, CSS, and vanilla JavaScript — no build step, no backend, and no sign-ups required.
+A lightweight, retro beige pixel-art web suite of **11 free study & productivity tools** built with pure HTML, CSS, and vanilla JavaScript — no build step, no sign-ups required.
 
 AKADEMYA runs directly in your browser so your documents, notes, and files stay private on your own device. Third-party libraries are loaded lazily from jsDelivr only when a specific tool needs them.
 
@@ -38,6 +38,7 @@ AKADEMYA runs directly in your browser so your documents, notes, and files stay 
 | 08 | **Unit & Metric Converter** | Converts 13 categories (length, mass, temperature, volume, speed, data, energy, etc.) with full conversion tables. | Built-in |
 | 09 | **GPA & Grade Calculator** | Supports US 4.0, percentage, and Philippine 1.00–5.00 scales, weighted grades, and final exam targets. | Built-in |
 | 10 | **Equation & Matrix Solver** | Solves linear, quadratic, polynomial, and trig/exp equations, linear systems with Gauss–Jordan steps, and exact-fraction matrix ops. | math.js |
+| 11 | **TikTok Downloader** | Downloads public TikTok videos without watermark (SD, HD, MP3 audio, and photo slideshows). | Vercel API + TikWM |
 
 ---
 
