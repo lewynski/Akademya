@@ -132,10 +132,10 @@
     const buf = await file.arrayBuffer();
     if (!buf.byteLength) throw new Error('This document appears to be empty.');
 
-    // Isolated offscreen host so Akademya's retro theme/dark-mode styles don't bleed into the document
+    // Isolated offscreen host (absolute, not fixed, so html2canvas can capture tall sections at any y offset)
     const host = document.createElement('div');
     host.style.cssText = [
-      'position:fixed', 'left:-100000px', 'top:0', 'z-index:-1',
+      'position:absolute', 'left:-10000px', 'top:0', 'z-index:-1', 'pointer-events:none',
       'background:#ffffff', 'color:#000000',
       'font-family:Calibri,Arial,sans-serif', 'font-size:11pt', 'line-height:normal',
       'text-align:left', 'letter-spacing:normal', 'word-spacing:normal',
@@ -156,12 +156,11 @@
       let pdf = null;
       const thumbs = [];
       const PX_TO_PT = 72 / 96;
+      // Stay well below Chromium/Safari's max canvas height (~16k-32k px) so long documents never render blank
+      const MAX_CANVAS_PX = 12000;
 
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i];
-        onProg(0.2 + (i / sections.length) * 0.75, 1, `Capturing section ${i + 1} of ${sections.length}…`);
-        await new Promise((r) => setTimeout(r, 0));
-
         sec.style.boxShadow = 'none';
         sec.style.margin = '0';
         sec.style.background = '#ffffff';
@@ -170,20 +169,13 @@
         const pageWpx = sec.offsetWidth || parseFloat(cs.width) || 794;
         const minHpx = parseFloat(cs.minHeight) || 0;
         const pageHpx = minHpx > 100 ? minHpx : Math.round(pageWpx * (11 / 8.5));
-
-        const canvas = await window.html2canvas(sec, {
-          scale,
-          backgroundColor: '#ffffff',
-          useCORS: true,
-          logging: false,
-          width: pageWpx,
-          windowWidth: Math.max(pageWpx + 100, 1200),
-        });
+        const totalHpx = Math.max(sec.scrollHeight, sec.offsetHeight, pageHpx);
 
         const wPt = pageWpx * PX_TO_PT;
         const hPt = pageHpx * PX_TO_PT;
         const orientation = wPt > hPt ? 'landscape' : 'portrait';
         const sliceHpx = Math.round(pageHpx * scale);
+        const searchRange = Math.round(36 * scale);
 
         const addPageCanvas = (srcCanvas) => {
           const imgData = srcCanvas.toDataURL('image/jpeg', 0.92);
@@ -197,13 +189,51 @@
           thumbs.push(imgData);
         };
 
-        if (canvas.height <= sliceHpx * 1.03) {
-          addPageCanvas(canvas);
-        } else {
+        const captureBand = (yCss, hCss) => window.html2canvas(sec, {
+          scale,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false,
+          x: 0,
+          y: yCss,
+          width: pageWpx,
+          height: hCss,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: Math.max(pageWpx + 100, 1200),
+          windowHeight: Math.max(Math.ceil(hCss) + 100, 1200),
+        });
+
+        // Capture in safe vertical bands so canvas height never exceeds browser limits
+        const pagesPerBand = Math.max(1, Math.floor(MAX_CANVAS_PX / sliceHpx));
+        const bandCssMax = pagesPerBand * pageHpx + 60;
+        let curCssY = 0;
+
+        while (curCssY < totalHpx - 4) {
+          const remainingCss = totalHpx - curCssY;
+          const isLastBand = remainingCss <= bandCssMax;
+          const bandCssH = isLastBand ? remainingCss : bandCssMax;
+
+          const secFrac = (i + curCssY / totalHpx) / sections.length;
+          onProg(0.18 + secFrac * 0.8, 1, `Capturing page ${thumbs.length + 1}…`);
+          await new Promise((r) => setTimeout(r, 0));
+
+          const canvas = await captureBand(curCssY, bandCssH);
+
+          if (isLastBand && canvas.height <= sliceHpx * 1.03 && curCssY === 0) {
+            addPageCanvas(canvas);
+            break;
+          }
+
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
           let y = 0;
-          const searchRange = Math.round(36 * scale);
+          let consumed = 0;
+
           while (y < canvas.height - 4) {
+            const leftInBand = canvas.height - y;
+            // If not the last band and less than a full page remains in this band, carry it into the next band
+            if (!isLastBand && leftInBand < sliceHpx) break;
+
             let cutY = Math.min(y + sliceHpx, canvas.height);
             if (cutY < canvas.height) {
               cutY = findSafeCut(ctx, canvas.width, cutY, canvas.height, searchRange);
@@ -219,8 +249,17 @@
             pctx.drawImage(canvas, 0, y, canvas.width, chunkH, 0, 0, canvas.width, chunkH);
             addPageCanvas(pageCanvas);
             y = cutY;
+            consumed = cutY;
             await new Promise((r) => setTimeout(r, 0));
           }
+
+          if (consumed <= 0) {
+            // Safety guard against infinite loop
+            curCssY += pageHpx;
+          } else {
+            curCssY += consumed / scale;
+          }
+          if (isLastBand) break;
         }
       }
 
