@@ -36,9 +36,96 @@
     return bestY;
   }
 
+  /* Strip XML constructs that can crash docx-preview's page/node splitter on complex Word files */
+  async function sanitizeDocx(buf) {
+    const zip = await window.JSZip.loadAsync(buf);
+    const docFile = zip.file('word/document.xml');
+    if (docFile) {
+      let xml = await docFile.async('string');
+      xml = xml.replace(/<w:lastRenderedPageBreak\s*\/>/g, '');
+      xml = xml.replace(/<w:proofErr[^>]*\/>/g, '');
+      xml = xml.replace(/<w:bookmarkStart[^>]*\/>/g, '');
+      xml = xml.replace(/<w:bookmarkEnd[^>]*\/>/g, '');
+      zip.file('word/document.xml', xml);
+    }
+    return zip.generateAsync({ type: 'arraybuffer' });
+  }
+
+  async function renderDocxIntoHost(buf, host, onProg) {
+    const baseOpts = {
+      className: 'docx-orig',
+      inWrapper: true,
+      ignoreWidth: false,
+      ignoreHeight: false,
+      ignoreFonts: false,
+      ignoreLastRenderedPageBreak: true,
+      experimental: false,
+      trimXmlDeclaration: true,
+      useBase64URL: false,
+    };
+
+    // Tier 1: Full fidelity (page breaks, headers, footers, footnotes, endnotes)
+    try {
+      host.innerHTML = '';
+      await window.docx.renderAsync(buf, host, null, Object.assign({}, baseOpts, {
+        breakPages: true,
+        renderHeaders: true,
+        renderFooters: true,
+        renderFootnotes: true,
+        renderEndnotes: true,
+      }));
+      if (host.querySelector('section.docx-orig')) return;
+    } catch (e1) {
+      console.warn('DOCX Tier 1 failed, retrying in safe layout mode:', e1);
+    }
+
+    // Tier 2: Safe layout mode (disables page/header/footnote splitter that can crash on complex tables/SDTs)
+    try {
+      onProg(0.12, 1, 'Retrying with safe layout mode…');
+      host.innerHTML = '';
+      await window.docx.renderAsync(buf, host, null, Object.assign({}, baseOpts, {
+        breakPages: false,
+        renderHeaders: false,
+        renderFooters: false,
+        renderFootnotes: false,
+        renderEndnotes: false,
+      }));
+      if (host.querySelector('section.docx-orig')) return;
+    } catch (e2) {
+      console.warn('DOCX Tier 2 failed, retrying with sanitized XML:', e2);
+    }
+
+    // Tier 3: Sanitize problematic XML nodes and retry safe mode
+    try {
+      onProg(0.14, 1, 'Cleaning complex XML elements…');
+      const cleaned = await sanitizeDocx(buf);
+      host.innerHTML = '';
+      await window.docx.renderAsync(cleaned, host, null, Object.assign({}, baseOpts, {
+        breakPages: false,
+        renderHeaders: false,
+        renderFooters: false,
+        renderFootnotes: false,
+        renderEndnotes: false,
+      }));
+      if (host.querySelector('section.docx-orig')) return;
+    } catch (e3) {
+      console.warn('DOCX Tier 3 failed, falling back to Mammoth HTML:', e3);
+    }
+
+    // Tier 4: Final fallback via Mammoth HTML inside an A4 page container
+    onProg(0.16, 1, 'Using compatibility renderer…');
+    await G.lib('mammoth');
+    const res = await window.mammoth.convertToHtml({ arrayBuffer: buf });
+    host.innerHTML = '';
+    const sec = document.createElement('section');
+    sec.className = 'docx-orig';
+    sec.style.cssText = 'width:794px;min-height:1123px;padding:72px;background:#ffffff;color:#000000;font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45;box-sizing:border-box;';
+    sec.innerHTML = `<style>.docx-orig img{max-width:100%;height:auto}.docx-orig table{border-collapse:collapse;width:100%;margin:8px 0}.docx-orig td,.docx-orig th{border:1px solid #888;padding:4px 6px}</style>${res.value}`;
+    host.appendChild(sec);
+  }
+
   async function convert(file, scale, onProg) {
     onProg(0, 1, 'Loading document renderer…');
-    // docx-preview requires JSZip to be loaded first
     await G.lib('jszip');
     await Promise.all([G.lib('docxPreview'), G.lib('html2canvas'), G.lib('jspdf')]);
 
@@ -57,22 +144,7 @@
 
     try {
       onProg(0.1, 1, 'Rendering original layout…');
-      await window.docx.renderAsync(buf, host, null, {
-        className: 'docx-orig',
-        inWrapper: true,
-        ignoreWidth: false,
-        ignoreHeight: false,
-        ignoreFonts: false,
-        breakPages: true,
-        ignoreLastRenderedPageBreak: false,
-        experimental: false,
-        trimXmlDeclaration: true,
-        useBase64URL: true,
-        renderHeaders: true,
-        renderFooters: true,
-        renderFootnotes: true,
-        renderEndnotes: true,
-      });
+      await renderDocxIntoHost(buf, host, onProg);
 
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       await waitImages(host);
@@ -87,9 +159,9 @@
 
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i];
-        onProg((i + 0.2) / sections.length, 1, `Capturing page ${i + 1} of ${sections.length}…`);
+        onProg(0.2 + (i / sections.length) * 0.75, 1, `Capturing section ${i + 1} of ${sections.length}…`);
+        await new Promise((r) => setTimeout(r, 0));
 
-        // Strip wrapper preview chrome (shadows/margins) so only the exact page is captured
         sec.style.boxShadow = 'none';
         sec.style.margin = '0';
         sec.style.background = '#ffffff';
@@ -114,7 +186,7 @@
         const sliceHpx = Math.round(pageHpx * scale);
 
         const addPageCanvas = (srcCanvas) => {
-          const imgData = srcCanvas.toDataURL('image/jpeg', 0.94);
+          const imgData = srcCanvas.toDataURL('image/jpeg', 0.92);
           if (!pdf) {
             pdf = new jsPDF({ unit: 'pt', format: [wPt, hPt], orientation, compress: true });
           } else {
@@ -125,11 +197,9 @@
           thumbs.push(imgData);
         };
 
-        // If the section fits on a single Word page, add it directly
         if (canvas.height <= sliceHpx * 1.03) {
           addPageCanvas(canvas);
         } else {
-          // Section flowed across multiple pages without explicit page breaks: slice cleanly at white gaps
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
           let y = 0;
           const searchRange = Math.round(36 * scale);
@@ -149,12 +219,12 @@
             pctx.drawImage(canvas, 0, y, canvas.width, chunkH, 0, 0, canvas.width, chunkH);
             addPageCanvas(pageCanvas);
             y = cutY;
+            await new Promise((r) => setTimeout(r, 0));
           }
         }
-
-        onProg((i + 1) / sections.length, 1, i + 1 < sections.length ? `Capturing page ${i + 2} of ${sections.length}…` : 'Finalizing PDF…');
       }
 
+      onProg(1, 1, 'Finalizing PDF…');
       const blob = pdf.output('blob');
       return { blob, pages: thumbs, count: thumbs.length };
     } finally {
