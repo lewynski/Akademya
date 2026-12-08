@@ -264,7 +264,7 @@
     for (const p of kids(tx, 'a:p')) {
       const pPr = kid(p, 'a:pPr'); const lvl = pPr ? num(pPr, 'lvl', 0) : 0;
       const d = defRPr(env, sp, ph, lvl);
-      const isBody = ph ? !/^(title|ctrTitle|subTitle|sldNum|dt|ftr)$/.test(ph.getAttribute('type') || '') : false;
+      const isBody = ph ? !/^(title|ctrTitle|subTitle|sldNum|dt|ftr|hdr)$/.test(ph.getAttribute('type') || '') : false;
       let bu = false;
       if (pPr && kid(pPr, 'a:buNone')) bu = false;
       else if (pPr && kid(pPr, 'a:buChar')) bu = kid(pPr, 'a:buChar').getAttribute('char');
@@ -292,6 +292,10 @@
         const rf = lat && resolveFont(lat.getAttribute('typeface'), env);
         const cap = (rPr && rPr.getAttribute('cap')) || d.cap || 'none';
         let txt = t.textContent;
+        if (r.tagName === 'a:fld') {
+          const ft = (r.getAttribute('type') || '').toLowerCase();
+          if (ft === 'slidenum' && env.slideNum != null) txt = String(env.slideNum);
+        }
         if (cap === 'all') txt = txt.toUpperCase();
         runs.push({
           t: txt,
@@ -575,8 +579,17 @@
   async function drawShape(ctx, sp, T, env, opts) {
     const tag = sp.tagName;
     const ph = phOf(sp);
-    if (opts.layer && ph) return;
-    if (ph && /^(sldNum|dt|ftr)$/.test(ph.getAttribute('type') || '')) { if (!opts.layer && !(kid(sp, 'p:txBody') && sp.textContent.trim())) return; }
+    const phType = ph ? (ph.getAttribute('type') || '') : '';
+    const isHfPh = /^(sldNum|dt|ftr|hdr)$/.test(phType);
+    if (opts.layer && ph) {
+      if (!isHfPh) return;
+      if (opts.overriddenPhs && opts.overriddenPhs.has(phType)) return;
+      const rawTxt = sp.textContent.trim();
+      const hasFld = !!sp.getElementsByTagName('a:fld')[0];
+      if (!rawTxt && !hasFld) return;
+      if (!hasFld && /^(click to edit|footer|header|<date\/time>|‹#›)$/i.test(rawTxt)) return;
+    }
+    if (isHfPh && !opts.layer && !(kid(sp, 'p:txBody') && (sp.textContent.trim() || sp.getElementsByTagName('a:fld')[0]))) return;
     const spPr = kid(sp, 'p:spPr');
     let xfrm = xfrmOf(sp);
     if (!xfrm && ph) { const l = findPh(env.layout, ph), m = findPh(env.master, ph); xfrm = (l && xfrmOf(l)) || (m && xfrmOf(m)); }
@@ -825,7 +838,7 @@
         if (ovr) for (const a of ovr.attributes) clrMap[a.name] = a.value;
       }
 
-      const baseEnv = { theme, fonts, clrMap, layout, master, textColor: null };
+      const baseEnv = { theme, fonts, clrMap, layout, master, textColor: null, slideNum: i + 1 };
       baseEnv.textColor = colorOf({ children: [{ tagName: 'a:schemeClr', getAttribute: () => 'tx1', children: [] }] }, baseEnv) || '#000';
 
       const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
@@ -855,14 +868,26 @@
       }
 
       const T0 = { ox: 0, oy: 0, sx: S, sy: S };
-      const draw = async (doc, rels, docPath, layer) => {
+      const hfTypesIn = (doc) => {
+        const s = new Set();
+        if (!doc) return s;
+        for (const p of doc.getElementsByTagName('p:ph')) {
+          const t = p.getAttribute('type') || '';
+          if (/^(sldNum|dt|ftr|hdr)$/.test(t)) s.add(t);
+        }
+        return s;
+      };
+      const slideHf = hfTypesIn(slide);
+      const layoutHf = hfTypesIn(layout);
+      const masterOverridden = new Set([...slideHf, ...layoutHf]);
+      const draw = async (doc, rels, docPath, layer, overriddenPhs) => {
         if (!doc) return; const tree = doc.getElementsByTagName('p:spTree')[0]; if (!tree) return;
         const env = Object.assign({}, baseEnv, { image: mkImage(docPath, rels) });
-        await drawTree(ctx, tree, T0, env, { layer });
+        await drawTree(ctx, tree, T0, env, { layer, overriddenPhs });
       };
-      if (master && !(layout && layout.documentElement.getAttribute('showMasterSp') === '0')) await draw(master, mrels, mPath, true);
-      if (layout && !(slide.documentElement.getAttribute('showMasterSp') === '0')) await draw(layout, lrels, lPath, true);
-      await draw(slide, srels, sPath, false);
+      if (master && !(layout && layout.documentElement.getAttribute('showMasterSp') === '0')) await draw(master, mrels, mPath, true, masterOverridden);
+      if (layout && !(slide.documentElement.getAttribute('showMasterSp') === '0')) await draw(layout, lrels, lPath, true, slideHf);
+      await draw(slide, srels, sPath, false, null);
 
       const data = canvas.toDataURL('image/jpeg', 0.94);
       pages.push(data);

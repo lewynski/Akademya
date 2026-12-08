@@ -79,14 +79,14 @@
       console.warn('DOCX Tier 1 failed, retrying in safe layout mode:', e1);
     }
 
-    // Tier 2: Safe layout mode (disables page/header/footnote splitter that can crash on complex tables/SDTs)
+    // Tier 2: Safe layout mode (keeps original headers & footers, disables page/footnote splitter)
     try {
       onProg(0.12, 1, 'Retrying with safe layout mode…');
       host.innerHTML = '';
       await window.docx.renderAsync(buf, host, null, Object.assign({}, baseOpts, {
         breakPages: false,
-        renderHeaders: false,
-        renderFooters: false,
+        renderHeaders: true,
+        renderFooters: true,
         renderFootnotes: false,
         renderEndnotes: false,
       }));
@@ -95,9 +95,25 @@
       console.warn('DOCX Tier 2 failed, retrying with sanitized XML:', e2);
     }
 
-    // Tier 3: Sanitize problematic XML nodes and retry safe mode
+    // Tier 3: Sanitize problematic XML nodes and retry with headers & footers
     try {
       onProg(0.14, 1, 'Cleaning complex XML elements…');
+      const cleaned = await sanitizeDocx(buf);
+      host.innerHTML = '';
+      await window.docx.renderAsync(cleaned, host, null, Object.assign({}, baseOpts, {
+        breakPages: false,
+        renderHeaders: true,
+        renderFooters: true,
+        renderFootnotes: false,
+        renderEndnotes: false,
+      }));
+      if (host.querySelector('section.docx-orig')) return;
+    } catch (e3) {
+      console.warn('DOCX Tier 3 failed, retrying without headers/footers:', e3);
+    }
+
+    // Tier 4: Minimal safe mode without headers/footers
+    try {
       const cleaned = await sanitizeDocx(buf);
       host.innerHTML = '';
       await window.docx.renderAsync(cleaned, host, null, Object.assign({}, baseOpts, {
@@ -108,11 +124,11 @@
         renderEndnotes: false,
       }));
       if (host.querySelector('section.docx-orig')) return;
-    } catch (e3) {
-      console.warn('DOCX Tier 3 failed, falling back to Mammoth HTML:', e3);
+    } catch (e4) {
+      console.warn('DOCX Tier 4 failed, falling back to Mammoth HTML:', e4);
     }
 
-    // Tier 4: Final fallback via Mammoth HTML inside an A4 page container
+    // Tier 5: Final fallback via Mammoth HTML inside an A4 page container
     onProg(0.16, 1, 'Using compatibility renderer…');
     await G.lib('mammoth');
     const res = await window.mammoth.convertToHtml({ arrayBuffer: buf });
@@ -169,13 +185,42 @@
         const pageWpx = sec.offsetWidth || parseFloat(cs.width) || 794;
         const minHpx = parseFloat(cs.minHeight) || 0;
         const pageHpx = minHpx > 100 ? minHpx : Math.round(pageWpx * (11 / 8.5));
-        const totalHpx = Math.max(sec.scrollHeight, sec.offsetHeight, pageHpx);
+        const padTop = parseFloat(cs.paddingTop) || 0;
+        const padBot = parseFloat(cs.paddingBottom) || 0;
+        let totalHpx = Math.max(sec.scrollHeight, sec.offsetHeight, pageHpx);
 
         const wPt = pageWpx * PX_TO_PT;
         const hPt = pageHpx * PX_TO_PT;
         const orientation = wPt > hPt ? 'landscape' : 'portrait';
         const sliceHpx = Math.round(pageHpx * scale);
         const searchRange = Math.round(36 * scale);
+
+        // For multi-page sections, capture the original Word header & footer once so they repeat on EVERY page
+        let hdrCanvas = null, hdrX = 0, ftrCanvas = null, ftrX = 0;
+        const hasVisible = (el) => el && (el.textContent.trim().length > 0 || el.querySelector('img, svg, table, hr'));
+        if (totalHpx > pageHpx * 1.03) {
+          const hdrEl = sec.querySelector(':scope > header');
+          const ftrEl = sec.querySelector(':scope > footer');
+          if (hasVisible(hdrEl) && hdrEl.offsetWidth > 0 && hdrEl.offsetHeight > 0) {
+            hdrX = hdrEl.offsetLeft;
+            hdrCanvas = await window.html2canvas(hdrEl, { scale, backgroundColor: null, useCORS: true, logging: false, scrollX: 0, scrollY: 0 });
+            hdrEl.style.display = 'none';
+            sec.style.paddingTop = '0px';
+          }
+          if (hasVisible(ftrEl) && ftrEl.offsetWidth > 0 && ftrEl.offsetHeight > 0) {
+            ftrX = ftrEl.offsetLeft;
+            ftrCanvas = await window.html2canvas(ftrEl, { scale, backgroundColor: null, useCORS: true, logging: false, scrollX: 0, scrollY: 0 });
+            ftrEl.style.display = 'none';
+            sec.style.paddingBottom = '0px';
+          }
+          totalHpx = Math.max(sec.scrollHeight, sec.offsetHeight, pageHpx);
+        }
+
+        const hdrPadY = Math.round(Math.max(12, padTop * 0.35) * scale);
+        const ftrPadY = Math.round(Math.max(12, padBot * 0.35) * scale);
+        const pageSlotTop = hdrCanvas ? Math.min(Math.round(sliceHpx * 0.22), hdrPadY + hdrCanvas.height + Math.round(10 * scale)) : 0;
+        const pageSlotBot = ftrCanvas ? Math.min(Math.round(sliceHpx * 0.22), ftrPadY + ftrCanvas.height + Math.round(10 * scale)) : 0;
+        const bodySliceH = Math.max(Math.round(sliceHpx * 0.5), sliceHpx - pageSlotTop - pageSlotBot);
 
         const addPageCanvas = (srcCanvas) => {
           const imgData = srcCanvas.toDataURL('image/jpeg', 0.92);
@@ -205,8 +250,8 @@
         });
 
         // Capture in safe vertical bands so canvas height never exceeds browser limits
-        const pagesPerBand = Math.max(1, Math.floor(MAX_CANVAS_PX / sliceHpx));
-        const bandCssMax = pagesPerBand * pageHpx + 60;
+        const pagesPerBand = Math.max(1, Math.floor(MAX_CANVAS_PX / bodySliceH));
+        const bandCssMax = Math.ceil((pagesPerBand * bodySliceH) / scale) + 60;
         let curCssY = 0;
 
         while (curCssY < totalHpx - 4) {
@@ -220,7 +265,7 @@
 
           const canvas = await captureBand(curCssY, bandCssH);
 
-          if (isLastBand && canvas.height <= sliceHpx * 1.03 && curCssY === 0) {
+          if (isLastBand && !hdrCanvas && !ftrCanvas && canvas.height <= sliceHpx * 1.03 && curCssY === 0) {
             addPageCanvas(canvas);
             break;
           }
@@ -231,13 +276,12 @@
 
           while (y < canvas.height - 4) {
             const leftInBand = canvas.height - y;
-            // If not the last band and less than a full page remains in this band, carry it into the next band
-            if (!isLastBand && leftInBand < sliceHpx) break;
+            if (!isLastBand && leftInBand < bodySliceH) break;
 
-            let cutY = Math.min(y + sliceHpx, canvas.height);
+            let cutY = Math.min(y + bodySliceH, canvas.height);
             if (cutY < canvas.height) {
               cutY = findSafeCut(ctx, canvas.width, cutY, canvas.height, searchRange);
-              if (cutY <= y + 20) cutY = Math.min(y + sliceHpx, canvas.height);
+              if (cutY <= y + 20) cutY = Math.min(y + bodySliceH, canvas.height);
             }
             const chunkH = cutY - y;
             const pageCanvas = document.createElement('canvas');
@@ -246,7 +290,9 @@
             const pctx = pageCanvas.getContext('2d');
             pctx.fillStyle = '#ffffff';
             pctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-            pctx.drawImage(canvas, 0, y, canvas.width, chunkH, 0, 0, canvas.width, chunkH);
+            pctx.drawImage(canvas, 0, y, canvas.width, chunkH, 0, pageSlotTop, canvas.width, chunkH);
+            if (hdrCanvas) pctx.drawImage(hdrCanvas, Math.round(hdrX * scale), hdrPadY);
+            if (ftrCanvas) pctx.drawImage(ftrCanvas, Math.round(ftrX * scale), sliceHpx - ftrCanvas.height - ftrPadY);
             addPageCanvas(pageCanvas);
             y = cutY;
             consumed = cutY;
@@ -254,8 +300,7 @@
           }
 
           if (consumed <= 0) {
-            // Safety guard against infinite loop
-            curCssY += pageHpx;
+            curCssY += bodySliceH / scale;
           } else {
             curCssY += consumed / scale;
           }
